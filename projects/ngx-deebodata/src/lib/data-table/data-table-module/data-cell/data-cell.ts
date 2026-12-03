@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { DataCell } from '../../../interfaces/data-cell';
 import { CommonService } from '../../../services/common-service';
 import { TableDragService } from '../../../services/table-drag-service';
@@ -17,8 +17,7 @@ export class DataCellComponent {
 
   constructor(public tblDragService: TableDragService,
               public dataTableService: DataTableService,
-              private common: CommonService,
-              private _cd: ChangeDetectorRef,) {
+              private common: CommonService,) {
 
   }
 
@@ -27,6 +26,7 @@ export class DataCellComponent {
   canEdit = false
   elCol: string = ""
   cellStyle: any = {}
+  boldCells: boolean = false;
   setCellEditScrlActionTO: any = null;
   @Input() text: string = "";
   @Input() html: string = "";
@@ -69,6 +69,7 @@ export class DataCellComponent {
       this.elCol = this.common.elifyCol(this.cell.column) 
     this.rightAlign = this.cell.dataType === "number" ? " data-cell-riiight" : "";
     this.applySymbol()
+    this.boldCells = this.dataTableService.initColumnDef.find( c => c.column === this.cell.column)?.boldCells ? true : false;
     this.canEdit = this.cell.editable && !this.validateEdit()//to see if free text edit
     this.init = false
     this.tblDragService.cellDims.subscribe( d => { this.updateUiColCellTheme(d.prop, d.value) })

@@ -131,6 +131,8 @@
                     [class.data-row-selected]="!dataTableService.displayOnlySelRows && dataTableService.currSelRows.indexOf(row.index) > -1"
                     [ngStyle]="{'width': row.width, 'height': row.height}" >
                         @for(cell of row.cells; track cell.column){
+                            @let isSpark = dataTableService.sparkLineColumns.includes(cell.column);
+                            @if(!isSpark){
                             <app-data-cell [cell]="cell" 
                             [rowId]="row.id" 
                             [text]="cell.text || ''"
@@ -149,6 +151,18 @@
                             (clearVEditFocus)="validatedEditType = $event"
                             (validateEditFocus)="handleValidatedCellEditFocus($event)"
                             ></app-data-cell>
+                            } @else {
+                                <lib-sparkline-data-cell [cell]="cell" 
+                                [rowId]="row.id"
+                                [minimized]="cell.minimized"
+                                [rowHeight]="row.height || ''"
+                                [colWid]="cell.width || dataTableService.useColWid"
+                                [numbers]="cell.html"
+                                [maxH]="dataTableService.defltRHgtNum-23"
+                                (width)="handleSingleColResize($event)"
+                                (height)="setSingleRowHgt($event, row.id, true)">
+                                </lib-sparkline-data-cell>
+                            }
                         }
                     </div>
                 }

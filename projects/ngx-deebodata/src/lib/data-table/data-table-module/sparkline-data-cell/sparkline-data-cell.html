@@ -1,0 +1,26 @@
+<div #cellEl [ngStyle]="cellStyle" class="data-cell data-cell-{{elCol}}" 
+[ngClass]="{ 'col-item-freeze': cell.freeze, 'col-header-minimized': minimized, 'holding-check': cell.column === dataTableService.firstCol }"
+(mousemove)="tblDragService.checkItemBorderCursor($event, noColResize)" (mousemove)="tblDragService.handleCellSizeAdjust($event, elCol)"
+(mousedown)="tblDragService.handleCellSizeAdjust($event, elCol)" [tabindex]="minimized ? -1 : 0" [attr.data-index]="rowId">
+    <div #sparkContainer class="line-graph-spark" [ngStyle]="{'height': maxH + 'px', 'width': '100%'}"
+    (mousemove)="common.unbindMouseEvent($event)" (mousedown)="common.unbindMouseEvent($event)" (mouseup)="common.unbindMouseEvent($event)">
+        <canvas #sparkCanvas class="lg-canvas" [height]="maxH" [width]="useWid()" [ngStyle]="{'height': maxH + 'px', 'width': '100%'}"
+        (mousemove)="common.unbindMouseEvent($event)" (mousedown)="common.unbindMouseEvent($event)" (mouseup)="common.unbindMouseEvent($event)"></canvas>
+        @let len = useNumbers().length;
+        @let mod = len < 20 ? 1 : (len < 100 ? 2 : 5);
+        @let total = len/mod;
+        @for(num of useNumbers(); track $index){
+            @if($index === 0 || $index === (len-1) || ($index%mod) === 0){
+                @let left = Math.ceil(($index/(total-1))*useWid())-($index === 0 ? 0 : halfPlot);
+                @let bot = num === min() ? 0 : ((Math.floor(maxH*((num-min())/range())))-halfPlot);
+                <div class="lg-plot lg-plot-opq lg-plot-spark" [attr.data-number]="num" [ngStyle]="{'left': left + 'px', 'bottom': bot + 'px'}"
+                (mousemove)="common.unbindMouseEvent($event)" (mousedown)="common.unbindMouseEvent($event)" (mouseup)="common.unbindMouseEvent($event)"></div>
+            }
+        }
+        @if(hasNegative()){
+            @let bot = (Math.floor(maxH*((0-min())/range())))-halfPlot;
+            <div class="spark-zero" [ngStyle]="{'bottom': bot + 'px'}"
+            (mousemove)="common.unbindMouseEvent($event)" (mousedown)="common.unbindMouseEvent($event)" (mouseup)="common.unbindMouseEvent($event)"></div>
+        }
+    </div>
+</div>

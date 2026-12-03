@@ -7,10 +7,11 @@ import { DataCellComponent } from '../data-cell/data-cell';
 import { DataCell } from '../../../interfaces/data-cell';
 import { TableDragService } from '../../../services/table-drag-service';
 import { Subscription, timer } from 'rxjs';
+import { SparklineDataCell } from '../sparkline-data-cell/sparkline-data-cell';
 
 @Component({
   selector: 'app-row-group-panel',
-  imports: [CommonModule, DecimalPipe, DataCellComponent],
+  imports: [CommonModule, DecimalPipe, DataCellComponent, SparklineDataCell],
   templateUrl: './row-group-panel.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./row-group-panel.css', '../../../styles.css']
@@ -123,7 +124,7 @@ export class RowGroupPanel {
               if(prop && row){
                   const useProp = this.dataTableService.dataFilSrtTracker[prop]
                   const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                  const useTxt = this.dataTableService.figureCellText(text, notNum, useProp["colCellSymbol"])
+                  const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
                   const colStyle = this.dataTableService.getColumnStyle(prop)
                   row.cells?.push({
                     column: prop,
@@ -194,6 +195,7 @@ export class RowGroupPanel {
                     pEl.scrollBy(0, -1);
                 }
                 this.setRowNumPlacement()
+                this.dataTableService.completeSparkLines.next(true)
                 this._cd.detectChanges()
               })
             })
@@ -361,6 +363,7 @@ export class RowGroupPanel {
         timer(0).subscribe( () => { 
             this.setColsOnVisScreen()
             this.setRowNumPlacement()
+            this.dataTableService.completeSparkLines.next(true)
             timer(0).subscribe( () => { 
                 this.cleanUpPossibles(); 
                 if(this.transY() === 0){
@@ -388,7 +391,7 @@ export class RowGroupPanel {
   addCell(text: any, prop: string, visible: boolean): DataCell {
       const useProp = this.dataTableService.dataFilSrtTracker[prop]
       const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-      const useTxt = this.dataTableService.figureCellText(text, notNum, useProp["colCellSymbol"])
+      const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
       const colStyle = this.dataTableService.getColumnStyle(prop)
       return {
           column: prop,
@@ -408,7 +411,7 @@ export class RowGroupPanel {
   setCellsOnVertScroll(text: string, prop: string, row: DataRow, vis: boolean) {
         const useProp = this.dataTableService.dataFilSrtTracker[prop]
         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-        const useTxt = this.dataTableService.figureCellText(text, notNum, useProp["colCellSymbol"])
+        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
         const colStyle = this.dataTableService.getColumnStyle(prop)
         row.cells = row.cells?.map( c => {
             if(c.column === prop){

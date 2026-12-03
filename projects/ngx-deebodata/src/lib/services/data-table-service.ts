@@ -114,6 +114,9 @@ export class DataTableService {
 
             columnValueColors: ColumnValueColors[] = []
 
+            sparkLineColumns: string[] = []
+            completeSparkLines: Subject<any> = new Subject()
+
             pieGraphColors: string[] = []
             removePieCovers: boolean|string[] = false
 
@@ -238,7 +241,127 @@ export class DataTableService {
                 }
             }
 
-            figureCellText(text: any, notNum: boolean, symbol?: any) {
+            dataIsNumberArray(data: any): boolean {
+                if(data && typeof data.length === "number"){
+                    let i = 0
+                    const len = data.length
+                    for(i; i < len; i++){
+                        if(typeof data[i] !== "number")
+                            return false
+                    }
+                    return true
+                }
+                return false
+            }
+
+            setSparkUnderColor(lgColor: string) {
+                let useCol: any = lgColor
+                if(lgColor.startsWith("#"))
+                    useCol = this.common.hexToRgb(lgColor)
+                else
+                    useCol = this.common.getRgbParts(lgColor)
+                if(useCol && typeof useCol === "object")
+                    return "rgba("+useCol.r+", "+useCol.g+", "+useCol.b+", 0.2)";
+                return null
+            }
+
+            drawSparkLine(col: string, el: HTMLDivElement, canWidth: number) {
+                const halfPlot = 4;
+                let ctx;
+                let o = 0
+                let nums = []
+                const splT = this.initColumnDef.find( (c: any) => c.column === col )
+                const colorArea = splT?.sparkLineType === "area" ? true : false;
+                let lgColor = splT?.sparkLineColor || "green";
+                let lgUndColor = null
+                if(colorArea)                        
+                    lgUndColor = splT?.sparkLineColor ? this.setSparkUnderColor(splT.sparkLineColor) : "rgba(0, 255, 0, 0.2)";
+                const plots = el.children
+                const clen = plots.length
+                const base = el.getBoundingClientRect();
+                const zero = plots[(clen-1)]?.classList.contains("spark-zero") ? plots[(clen-1)] : null;
+                const totalHgt = base.height
+                for(o; o < clen; o++){
+                    const plt: Element = plots[o]
+                    if(plt.nodeName === "CANVAS" || plt.classList.contains("spark-zero"))
+                        continue
+                    nums.push(parseInt(plt.getAttribute("data-number") || '0'))
+                }
+                const numLen = nums.length;
+                if(!splT?.sparkLineColor && nums[0] > nums[(numLen-1)]){//went down
+                    lgColor = "red";
+                    if(colorArea)
+                        lgUndColor = "rgba(255, 0, 0, 0.2)";
+                }
+                if(!splT?.sparkLineColor && nums[0] === nums[(numLen-1)]){
+                    lgColor = "gray";
+                    if(colorArea)
+                        lgUndColor = "rgba(128, 128, 128, 0.2)";
+                }
+                o = 0;
+                for(o; o < clen; o++){
+                    const plt: any = plots[o]
+                    const pltBef: any = plots[(o-1)];
+                    if(plt.nodeName === "CANVAS"){//will be first child
+                        ctx = plt.getContext("2d")
+                        if(ctx)
+                            ctx.clearRect(0, 0, canWidth, totalHgt)
+                        continue
+                    }
+
+                    if(plt && plt.classList.contains("spark-zero"))
+                        continue
+                    
+                    if(ctx && plt && pltBef && plt.classList.contains("lg-plot") && pltBef.classList.contains("lg-plot")){//2nd dot
+                        const p = plt.getBoundingClientRect()
+                        const pB = pltBef.getBoundingClientRect()
+                        // const pLeft = parseInt(plt.style.left?.replace(/[ ]?(px\%)/g, ""))
+                        const pBLeft = parseInt(pltBef.style.left?.replace(/[ ]?(px\%)/g, ""))+halfPlot
+                        const dx = p.left - pB.left;
+                        const dy = p.bottom-pB.bottom
+                        const pbBot = parseInt(pltBef.style.bottom?.replace(/[ ]?(px\%)/g, ""))
+                        if(zero && colorArea){
+                            this.drawCanvasLineGraph(ctx, dx, dy, pBLeft, (totalHgt-pbBot), lgColor, lgUndColor, totalHgt)
+                            // zro = parseInt(zero.style.bottom?.replace(/[ ]?(px\%)/g, ""));
+                            // this.drawFilledCanvasLineGraphWithZeroLine(ctx, dx, dy, pBLeft, (totalHgt-pbBot), lgColor, lgUndColor, totalHgt, zro, base.width)
+                        } else {
+                            this.drawCanvasLineGraph(ctx, dx, dy, pBLeft, (totalHgt-pbBot), lgColor, lgUndColor, totalHgt, colorArea)
+                        }
+                    }
+                }
+                // if(zero && colorArea)
+                //    zero.parentElement.removeChild(zero)
+            }
+
+            drawCanvasLineGraph(ctx: CanvasRenderingContext2D, sideA: number, sideB: number, xb: number, yb: number, color: string, ucolor: string|null, totalHgt:number, fill?: boolean) {
+                // Define the vertices of the right triangle
+                // Assuming the right angle is at (x1, y2)
+                let x2 = xb + sideA;
+                let y2 = yb + sideB; // Top-right vertex
+
+                // Draw the hypotenuse
+                ctx.beginPath();
+                ctx.moveTo(xb, yb); // Start at one end of the hypotenuse
+                ctx.lineTo(x2, y2); // Draw to the other end of the hypotenuse
+                ctx.strokeStyle = color; // Make hypotenuse red for distinction
+                ctx.lineWidth = fill ? 1 : 2;
+                ctx.stroke();
+
+                if(fill){
+                    // Close the path to the bottom of the canvas for filling
+                    ctx.lineTo(x2, totalHgt); // Down to the bottom at the last x-coordinate
+                    ctx.lineTo(xb, totalHgt);  // Across to the bottom at the first x-coordinate
+                    ctx.closePath(); // Connects back to the starting point (50, 100)
+                    ctx.fillStyle = ucolor || color; // Set the fill color
+                    ctx.fill(); // Fill the enclosed area
+                } else {
+                    ctx.closePath();
+                }
+            }
+
+            figureCellText(prop: string, text: any, notNum: boolean, symbol?: any) {
+                if(this.sparkLineColumns.includes(prop))
+                    return { prop: "innerHTML", value: JSON.stringify(text) }
                 if(this.common.isADateObject(text))
                     return { prop: "textContent", value: text.toLocaleDateString() }
                 if((text && this.badStrings.indexOf(text) < 0) || (text === 0)){

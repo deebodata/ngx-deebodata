@@ -25,6 +25,7 @@ import { RealPaginator } from '../real-paginator/real-paginator';
 import { PageChange } from '../../../interfaces/page-change';
 import { DataFilter } from '../../../interfaces/data-filter';
 import { ColumnDef } from '../../../interfaces/column-def';
+import { SparklineDataCell } from '../sparkline-data-cell/sparkline-data-cell';
 
 @Component({
   selector: 'ngx-deebodata',
@@ -40,6 +41,7 @@ import { ColumnDef } from '../../../interfaces/column-def';
     DecimalPipe,
     CommonModule,
     RealPaginator,
+    SparklineDataCell,
   ],
   providers: [DataTableService,
 TableDragService,
@@ -486,7 +488,7 @@ export class NgxDeebodata {
                     if(prop && row){
                         const useProp = this.dataTableService.dataFilSrtTracker[prop]
                         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                        const useTxt = this.dataTableService.figureCellText(text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
                         const colStyle = this.dataTableService.getColumnStyle(prop)
                         row.cells?.push({
                         column: prop,
@@ -545,7 +547,7 @@ export class NgxDeebodata {
         openCharts() {
             this.dataTableService.showCharts.set(true)
             this.chartHgt = this.dataTable.nativeElement.getBoundingClientRect().height + "px";
-            this.columnsForCharts = this.columnHeaders.filter( c => !c.minimized && !this.common.idCol(c.column)).map( c => c.column)
+            this.columnsForCharts = this.columnHeaders.filter( c => !c.minimized && !this.common.idCol(c.column) && !this.dataTableService.sparkLineColumns.includes(c.column) ).map( c => c.column)
             this.chartState = this.dataTableService.displayOnlySelRows ? 'selected' : 
             (this.dataTableService.currFilData.length !== this.dataTableService.mainDataLen ? 'filtered' : 'all');
             this.clearValidatedEdit(null, true)
@@ -572,7 +574,7 @@ export class NgxDeebodata {
                 const rwCol = this.common.replaceUniSep(this.dataTableService.currColumnEdit)
                 const trkr = this.dataTableService.dataFilSrtTracker[rwCol]
                 const addCol: ColumnHeader = { column: rwCol, width: (trkr["colWidth"] || this.dataTableService.useColWid), 
-                    sortable: this.canColumnSort(rwCol), hideFilter: this.canColumnFilter(rwCol),
+                    sortable: this.canColumnSort(rwCol), hideFilter: this.shouldHideFilter(rwCol),
                     hideMinCol: false, freeze: false, minimized: trkr["minimize"], dataType: this.dataTableService.figureFilterType(rwCol) }
                 if(inAft === -1){//they want it first
                     this.columnHeaders.unshift(addCol)
@@ -596,7 +598,7 @@ export class NgxDeebodata {
                         if(this.columnHeaders.map( c => c.column).indexOf(col) < 0){
                             const trkr = this.dataTableService.dataFilSrtTracker[col]
                             const addCol: ColumnHeader = { column: col, width: (trkr["colWidth"] || this.dataTableService.useColWid), 
-                            sortable: this.canColumnSort(col), hideFilter: this.canColumnFilter(col),
+                            sortable: this.canColumnSort(col), hideFilter: this.shouldHideFilter(col),
                             hideMinCol: false, freeze: false, minimized: trkr["minimize"], dataType: this.dataTableService.figureFilterType(col) }
                             this.columnHeaders.push(addCol)
                         }
@@ -772,8 +774,16 @@ export class NgxDeebodata {
                                   if(!this.common.idCol(prop) && !isDtReg.test(tval) && !/[A-Za-z]/g.test(val) && /^[0-9,]+[\.]{0,1}?[0-9,]*$/g.test(tval.replace(symReg, "")) && !isNaN(parseInt(tval.replace(symReg, ""))))//not viewed as num, but can be
                                       nData[i][prop] = /\./g.test(val) ? parseFloat(tval.replace(symReg, "")) : parseInt(tval.replace(symReg, ""))
                               }
-                              if(val && typeof val === "object" && typeof val.getTime === "undefined")/**not dates */
-                                  try{ nData[i][prop] = JSON.stringify(val).replace(/[\[\]{}\"]/g, "").replace(/:/g, ": ").replace(/,/g, ", ").replace(/  /g, " ")}catch(e){}
+                              if(val && typeof val === "object" && typeof val.getTime === "undefined"){/**not dates */
+                                  if(this.dataTableService.dataIsNumberArray(val)){
+                                    //sparkline
+                                    if(!this.dataTableService.sparkLineColumns.includes(prop))
+                                        this.dataTableService.sparkLineColumns.push(prop)
+                                    nData[i][prop] = val.filter( (v: any) => true )
+                                  } else {
+                                      try{ nData[i][prop] = JSON.stringify(val).replace(/[\[\]{}\"]/g, "").replace(/:/g, ": ").replace(/,/g, ", ").replace(/  /g, " ")}catch(e){}
+                                  }
+                              }
                           }
                           const keys = this.getApplicableCols(data[i])
                           const diff = allCols.filter( (c) => keys.indexOf(c) < 0 )
@@ -817,8 +827,8 @@ export class NgxDeebodata {
         let i = 0
         const radd = 12
         const els = this.rowCheckContainer?.nativeElement.children
-        const len = els.length
-        const dtBody = this.dataTableBody.nativeElement
+        const len = els?.length
+        const dtBody = this.dataTableBody?.nativeElement
         const tbds = dtBody.getBoundingClientRect()
         const initT = this.initCheckTop()
         const col1Frozen = document.getElementsByClassName("col-item-freeze").length
@@ -1044,13 +1054,17 @@ export class NgxDeebodata {
         }
 
       canColumnSort(prop: string): boolean {
+        if(this.dataTableService.sparkLineColumns.includes(prop))
+            return false;
         const def = this.dataTableService.initColumnDef.find( (c: ColumnDef) => c.column === prop )
         if(def && def.sortable === false)
             return false
         return true;
       }
 
-      canColumnFilter(prop: string) {
+      shouldHideFilter(prop: string): boolean {
+        if(this.dataTableService.sparkLineColumns.includes(prop))
+            return true;
         const def = this.dataTableService.initColumnDef.find( (c: ColumnDef) => c.column === prop )
         if(def && def.hideFilter === true)
             return true
@@ -1071,7 +1085,7 @@ export class NgxDeebodata {
                   const col = cols[i]
                   const colWid = this.setInitColWidth(col);
                   this.columnHeaders.push({ column: col, width: colWid, hideMinCol: false, freeze: false, minimized: false, 
-                    dataType: this.dataTableService.figureFilterType(cols[i]), sortable: this.canColumnSort(col), hideFilter: this.canColumnFilter(col) })
+                    dataType: this.dataTableService.figureFilterType(cols[i]), sortable: this.canColumnSort(col), hideFilter: this.shouldHideFilter(col) })
                   this.dataTableService.dataFilSrtTracker[col].colWidth = colWid
                   if(i < this.maxCols)
                     this.dataTableService.visibleCols.push(col)
@@ -1082,7 +1096,7 @@ export class NgxDeebodata {
               const addCell = (text: any, prop: string | null, row: DataRow | null, indx: number) => {
                 if(prop && row){
                     const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                    const useTxt = this.dataTableService.figureCellText(text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                    const useTxt = this.dataTableService.figureCellText(prop, text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
                     const colStyle = this.dataTableService.getColumnStyle(prop)
                     row.cells?.push({
                       column: prop,
@@ -1141,6 +1155,7 @@ export class NgxDeebodata {
                 }
                 
                 this.setColsOnVisScreen()
+                this.dataTableService.completeSparkLines.next(true)
             })
             this.getPrimaryKey(cols)
           } catch(e) {}                
@@ -1483,6 +1498,7 @@ export class NgxDeebodata {
             this.setColsOnVisScreen()
             this.cleanRowChecks()
             this.setRowSelChecksPlacement()
+            this.dataTableService.completeSparkLines.next(true)
             if(this.listenToCellDraggerMouseMove)
                 this.settleCellDragger()
             if(!this.paginate){
@@ -1501,7 +1517,7 @@ export class NgxDeebodata {
     addCell(text: any, prop: string, visible: boolean): DataCell {
         const useProp = this.dataTableService.dataFilSrtTracker[prop]
         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-        const useTxt = this.dataTableService.figureCellText(text, notNum, useProp["colCellSymbol"])
+        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
         const colStyle = this.dataTableService.getColumnStyle(prop)
         return {
             column: prop,
@@ -1521,7 +1537,7 @@ export class NgxDeebodata {
     setCellsOnVertScroll(text: string, prop: string, row: DataRow, vis: boolean) {
         const useProp = this.dataTableService.dataFilSrtTracker[prop]
         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-        const useTxt = this.dataTableService.figureCellText(text, notNum, useProp["colCellSymbol"])
+        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
         const colStyle = this.dataTableService.getColumnStyle(prop)
         row.cells = row.cells?.map( c => {
             if(c.column === prop){
@@ -2176,7 +2192,7 @@ export class NgxDeebodata {
             }
             const dtType = this.dataTableService.figureFilterType(realProp)
             const notNum = (dtType != "number" || /(year|yr|fy)/g.test(realProp.toLocaleLowerCase())) ? true : false
-            const useTxt = this.dataTableService.figureCellText(val, notNum);
+            const useTxt = this.dataTableService.figureCellText(realProp, val, notNum);
             const cellEl = document.querySelector("#" + this.dataTableService.dtrPre() + this.dataTableService.currEditIndex + " .data-cell-" + this.common.elifyCol(realProp))
             if(cellEl){
                 if(useTxt.prop === "textContent")
@@ -2490,7 +2506,7 @@ export class NgxDeebodata {
         const addCell = (text: any, prop: string | null, row: DataRow, indx: number, visible: boolean) => {
             if(prop && row){
                 const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                const useTxt = this.dataTableService.figureCellText(text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                const useTxt = this.dataTableService.figureCellText(prop, text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
                 const colStyle = this.dataTableService.getColumnStyle(prop)
                 row.cells?.push({
                     column: prop,
@@ -2586,6 +2602,7 @@ export class NgxDeebodata {
                 }
             }
             this.dataTableService.setIdealColumnWidth.next(true)
+            this.dataTableService.completeSparkLines.next(true)
             timer(50).subscribe( () => { 
                 this.setRowSelChecksPlacement(); 
                 this.setHoldingCheckCls() 

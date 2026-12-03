@@ -20,6 +20,8 @@
                 <div [id]="row.id" class="data-table-row rows-for-{{elifyGrouping}}" [attr.data-index]="row.index"
                     [ngStyle]="{'width': row.width, 'height': row.height}" >
                     @for(cell of row.cells; track cell.column){
+                        @let isSpark = dataTableService.sparkLineColumns.includes(cell.column);
+                        @if(!isSpark){
                         <app-data-cell
                         [cell]="cell" [rowId]="row.id" 
                         [noColResize]="true"
@@ -32,6 +34,18 @@
                         [colWid]="cell.width || dataTableService.useColWid"
                         (height)="setSingleRowHgt($event, row.id)"
                         ></app-data-cell>
+                        } @else {
+                            <lib-sparkline-data-cell [cell]="cell" 
+                            [rowId]="row.id"
+                            [noColResize]="true"
+                            [minimized]="cell.minimized"
+                            [rowHeight]="row.height || ''"
+                            [numbers]="cell.html"
+                            [maxH]="dataTableService.defltRHgtNum-23"
+                            [colWid]="cell.width || dataTableService.useColWid"
+                            (height)="setSingleRowHgt($event, row.id, true)">
+                            </lib-sparkline-data-cell>
+                        }
                     }
                 </div>
             }

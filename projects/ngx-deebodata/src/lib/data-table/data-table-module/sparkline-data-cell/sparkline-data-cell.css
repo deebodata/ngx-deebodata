@@ -1,0 +1,35 @@
+.line-graph-spark{
+    width: calc(100% - 23px);
+    position: relative;
+    box-sizing: border-box;
+    display: inline-block;
+    vertical-align: top;
+    padding: 0 !important;
+}
+
+.spark-zero{
+    left: 0;
+    right: 0;
+    height: 1px;
+    position: absolute;
+    background: var(--grid-color);
+}
+
+.spark-zero::before{
+    top: -5px;
+    left: -5px;
+    content: '0';
+    position: absolute;
+    font-size: x-small;
+}
+
+.lg-canvas{
+    top: 0;
+    left: 0;
+    bottom: 0;
+    position: absolute;
+}
+
+.lg-plot-spark:last-child::after{
+    margin: -25px 0 0 0 !important;
+}
