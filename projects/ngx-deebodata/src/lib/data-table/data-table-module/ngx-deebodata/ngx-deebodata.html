@@ -1,7 +1,7 @@
 <div #deeboSection class="deebo-data-grid-section">
     <div class="hidden-cols">
-        @for (hcol of hiddenCols; track hcol) {
-            <button type="button" class="btn-maximize-col" (click)="maximizeColCells(hcol)">{{hcol}}</button>
+        @for (hcol of hiddenCols; track $index) {
+            <button type="button" class="btn-maximize-col" (click)="maximizeColCells(hcol.column)">{{hcol.displayName}}</button>
         }
     </div>
     <div class="controls" >

@@ -468,6 +468,8 @@ button:disabled,input:disabled,select:disabled{
     width:0!important;
     height:0!important;
     padding:0!important;
+    padding-right:0!important;
+    padding-left:0!important;
     overflow:hidden!important;
     border-bottom:none!important;
     border-right:none!important;
@@ -631,11 +633,13 @@ input.edit-input{
 
 .data-cell-riiight{
     padding: 11px 17px 11px 6px;
+    text-align: right;
     justify-content: right
 }
 
 .data-cell-ceeenter{
     padding: 11px 6px;
+    text-align: center;
     justify-content: center !important
 }
 

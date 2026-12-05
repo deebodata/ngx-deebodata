@@ -27,6 +27,11 @@ import { DataFilter } from '../../../interfaces/data-filter';
 import { ColumnDef } from '../../../interfaces/column-def';
 import { SparklineDataCell } from '../sparkline-data-cell/sparkline-data-cell';
 
+interface HiddenColumn {
+    column: string;
+    displayName: string;
+}
+
 @Component({
   selector: 'ngx-deebodata',
   imports: [
@@ -168,7 +173,7 @@ export class NgxDeebodata {
       paginatorReady = false;
       handlingSelRows = false
       columnOfInterest = signal<string>("")
-      hiddenCols: string[] = [];
+      hiddenCols: HiddenColumn[] = [];
       desRowHeight: string = "50"
       currFilOpts: any[] = []
       currSelEditOpts: any[] = []
@@ -1861,9 +1866,7 @@ export class NgxDeebodata {
     jumpToRow(row: number) {
         const tbl = this.dataTableBody?.nativeElement
         if(tbl){
-            const ind = row - 1
-            // tbl.scrollTop = ind*this.dataTableService.defltRHgtNum;
-            // this.execVertScroll(tbl.scrollTop)
+            const ind = row - 1;
             this.renderCurrData(false, null, (ind*this.dataTableService.defltRHgtNum))
         }
     }
@@ -2654,10 +2657,13 @@ export class NgxDeebodata {
             })
             return r
         })
-        if(this.hiddenCols.indexOf(col) < 0)
-            this.hiddenCols.push(col)
-        else
-            this.hiddenCols = this.hiddenCols.filter( c => c !== col)
+
+        if(this.hiddenCols.map(c => c.column).indexOf(col) < 0){
+            const useCol = this.dataTableService.initColumnDef.find( (c: ColumnDef) => c.column === col )
+            this.hiddenCols.push({column: col, displayName: (useCol?.displayName || col)})
+        } else {
+            this.hiddenCols = this.hiddenCols.filter( c => c.column !== col)
+        }
         timer(0).subscribe( () => { 
             this.dataTableService.setTblBounds(this.dataTableHeaders?.nativeElement, this.dataTableBody?.nativeElement, this.paginatorContainer?.nativeElement, this.dataTable?.nativeElement); 
             this.testHideMinBtn() 
@@ -2716,7 +2722,7 @@ export class NgxDeebodata {
     clearHiddenCols() {
         const len = this.hiddenCols.length
         for(var i = (len-1); i >= 0; i--)
-            this.maximizeColCells(this.hiddenCols[i], true)
+            this.maximizeColCells(this.hiddenCols[i].column, true)
         setTimeout( () => { this.lockVScroll = false }, 900)
     }
 

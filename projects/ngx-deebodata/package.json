@@ -1,7 +1,7 @@
 {
   "name": "ngx-deebodata",
-  "version": "0.9.6",
-  "description": "Angular data grid with virtual scroll or pagination options (server-side and in memory), integrated charts, row grouping, column resizing, re-ordering, column hiding, cell editing, tab accessibility, sorting with priority, and advanced filtering.",
+  "version": "0.9.7",
+  "description": "Angular data grid with virtual scroll or pagination options (server-side and in memory), integrated charts, sparklines, row grouping, column resizing, re-ordering, column hiding, cell editing, tab accessibility, sorting with priority, and advanced filtering.",
   "peerDependencies": {
     "@angular/common": "^22.0.7",
     "@angular/core": "^22.0.7",
@@ -27,6 +27,7 @@
     "data-table",
     "datatable",
     "sorting",
+    "sparklines",
     "angular-table",
     "virtual-scroll",
     "server-side",

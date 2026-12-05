@@ -5,6 +5,7 @@ import { TableDragService } from '../../../services/table-drag-service';
 import { CommonModule } from '@angular/common';
 import { DataTableService } from '../../../services/data-table-service';
 import { timer } from 'rxjs';
+import { alignType } from '../../../interfaces/column-def';
 
 @Component({
   selector: 'app-data-cell',
@@ -63,13 +64,22 @@ export class DataCellComponent {
   }
 
   ngOnInit() {
+    const colDef = this.dataTableService.initColumnDef.find( c => c.column === this.cell.column);
+    this.rightAlign = this.cell.dataType === "number" ? " data-cell-riiight" : "";
+    if(colDef){
+      this.boldCells = colDef.boldCells ? true : false;
+      if(colDef.alignCells === alignType.center)
+        this.rightAlign = " data-cell-ceeenter";
+      if(colDef.alignCells === alignType.right)
+        this.rightAlign = " data-cell-riiight"
+      if(colDef.alignCells === alignType.left && this.rightAlign)
+        this.rightAlign = "";
+    }
     if(this.cell.visible)
       this.applyDimensions()
     if(this.cell.column)
       this.elCol = this.common.elifyCol(this.cell.column) 
-    this.rightAlign = this.cell.dataType === "number" ? " data-cell-riiight" : "";
     this.applySymbol()
-    this.boldCells = this.dataTableService.initColumnDef.find( c => c.column === this.cell.column)?.boldCells ? true : false;
     this.canEdit = this.cell.editable && !this.validateEdit()//to see if free text edit
     this.init = false
     this.tblDragService.cellDims.subscribe( d => { this.updateUiColCellTheme(d.prop, d.value) })

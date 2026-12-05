@@ -30,6 +30,6 @@
     position: absolute;
 }
 
-.lg-plot-spark:last-child::after{
-    margin: -25px 0 0 0 !important;
+.lg-plot-spark:last-of-type::after{
+    margin: 0 0 0 -40px !important;
 }

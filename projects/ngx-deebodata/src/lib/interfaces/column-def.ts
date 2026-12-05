@@ -5,6 +5,18 @@ export interface ColumnDef {
     boldCells?: boolean//true bolds cells for the column
     hideFilter?: boolean;//disable column filter
     displayName?: string;//display name in column header
-    sparkLineType?: string;//area or line
-    sparkLineColor?: string;
+    sparkLineType?: sparkType;//area or line
+    sparkLineColor?: string;//use rgb or hex
+    alignCells?: alignType;//alignType.left, alignType.right, or alignType.center
+}
+
+export enum sparkType { 
+    area = "area",
+    line = "line",
+}
+
+export enum alignType { 
+    left = "left",
+    center = "center",
+    right = "right",
 }
