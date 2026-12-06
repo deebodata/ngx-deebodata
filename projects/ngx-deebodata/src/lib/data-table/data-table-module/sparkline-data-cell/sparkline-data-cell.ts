@@ -72,6 +72,14 @@ export class SparklineDataCell {
       if(this.cell.visible)
         this.completeSparkLine()
     }
+
+    ngAfterContentInit() {
+      const head = document.getElementById(this.dataTableService.columnHeaderPre() + this.elCol)
+      if(!Object.keys(this.cellStyle).length && head && head.getBoundingClientRect().left <= this.dataTableService.tblRight){
+        this.applyDimensions()
+        this.completeSparkLine()
+      }
+    }
     
     completeSparkLine() {
       this.useNumbers.set(JSON.parse(this.numbers));

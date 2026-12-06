@@ -90,6 +90,14 @@ export class DataCellComponent {
       this.handleSettingText()
   }
 
+  ngAfterContentInit() {
+    const head = document.getElementById(this.dataTableService.columnHeaderPre() + this.elCol)
+    if(!Object.keys(this.cellStyle).length && head && head.getBoundingClientRect().left <= this.dataTableService.tblRight){
+      this.applyDimensions()
+      this.handleSettingText()
+    }
+  }
+
   validateEdit(): boolean {
     if(!this.cell.html && (["number", "date"].includes(this.cell.dataType) || this.dataTableService.dataFilSrtTracker[this.cell.column].selDDVals))
       return true

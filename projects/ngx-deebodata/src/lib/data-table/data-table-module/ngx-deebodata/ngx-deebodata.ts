@@ -622,8 +622,12 @@ export class NgxDeebodata {
         }
 
         processGrouping(group: any): any {
-            if(!group)
-                return this.resetCurrentData()
+            if(!group){
+                this.clearGroupBySels()
+                this.currGroupValues.set([])
+                this.dataTableService.currGroup = ""
+                return this.renderCurrData(false, null, this.dataTableService.defltRHgtNum)
+            }
             const dtb = this.dataTableBody?.nativeElement
             this.horizRest.set(0)
             if(dtb){
