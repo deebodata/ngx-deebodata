@@ -157,6 +157,7 @@ export class NgxDeebodata {
       rows: DataRow[] = [];
       aboveHgt = signal<number>(0);
       belowHgt = signal<number>(0);
+      sumAboveBelowHgts: number = 0;
       rnBTop = signal<number>(0);
       dtChecks: number[] = [];
       rowNos: RowNumber[] = [];
@@ -1161,8 +1162,8 @@ export class NgxDeebodata {
                         this.dataTableService.currMapping[z] = z
                     }
                     this.belowHgt.set(total*defNum)
+                    this.sumAboveBelowHgts = (total*defNum)
                 }
-                
                 this.setColsOnVisScreen()
                 this.dataTableService.completeSparkLines.next(true)
             })
@@ -1492,8 +1493,12 @@ export class NgxDeebodata {
             this.verticalRest = top;
         }
 
-    handleScrollEnd(): any {
-        if(!this.dataTableService.listenForScroll())
+    abvBelowHgtsOk(): boolean {
+        return (this.aboveHgt()+this.belowHgt()) === this.sumAboveBelowHgts;
+    }
+
+    handleScrollEnd(force?: boolean): any {
+        if(!this.dataTableService.listenForScroll() && !force)
             return;
         this.fixRowContainer(0)
         this.isScrolling = false
@@ -1502,6 +1507,10 @@ export class NgxDeebodata {
             return timer(0).subscribe( () => { this.dataTableService.gridScrollEndWhileGrouped.next(true) })
         if(this.dataTableService.showCharts())
             return;
+        if(!this.abvBelowHgtsOk()){
+            const dtb = this.dataTableBody.nativeElement;
+            return this.renderCurrData(false, null, dtb.scrollTop, dtb.scrollLeft)
+        }
         timer(0).subscribe( () => { 
             this.dataTableService.autoScrollOnEdit = false
             this.setColsOnVisScreen()
@@ -1747,7 +1756,7 @@ export class NgxDeebodata {
                 this.vertScrollListRestartTO?.unsubscribe()
             }catch(e){}
             this.vertScrollListRestartTO = timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.dataTableBody?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
-            return this.handleScrollEnd();
+            return this.handleScrollEnd(true);
         }
         this.vertScrollTO = timer(0).subscribe( () => {
             let h = 0
@@ -2482,7 +2491,7 @@ export class NgxDeebodata {
         this.dataTableService.disablePageButtons.next(true)
     }
 
-    renderCurrData(reset: boolean, field?: any, top?: number): any {//filter val
+    renderCurrData(reset: boolean, field?: any, top?: number, left?: number): any {//filter val
         const thead = this.dataTableHeaders.nativeElement
         const tbody = this.dataTableBody.nativeElement
         const tbodyX = tbody.scrollLeft
@@ -2615,6 +2624,7 @@ export class NgxDeebodata {
                         this.dataTableService.currMapping[z] = z
                 }
                 this.belowHgt.set(total*defNum)
+                this.sumAboveBelowHgts = (total*defNum)
                 if(!reset){
                     if (typeof Worker !== 'undefined') {
                         // Create a new
@@ -2636,6 +2646,8 @@ export class NgxDeebodata {
                 this.setHoldingCheckCls() 
                 if(top)
                     tbody.scrollTop = top
+                if(left)
+                    tbody.scrollLeft = left;
             })
         }
     }
