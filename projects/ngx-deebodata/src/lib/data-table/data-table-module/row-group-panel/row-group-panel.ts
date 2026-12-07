@@ -584,19 +584,25 @@ export class RowGroupPanel {
     }
 
     gapStop: number = 0
+    vertScrollTO: Subscription = new Subscription;
+    vertScrollListRestartTO: Subscription = new Subscription;
 
     execVertScrollDown(cols: string[], colLen: number, currTop: number, force?: boolean) {
         let gap = this.tblBot - this.getLastRowBot();
         this.fixRowContainer(gap)
         if((currTop-this.verticalRest)%this.dataTableService.defltRHgtNum === 0)//still not sure what the problem is here
             this.gapStop += 1;
-        if(this.gapStop >= 3){
+        if(this.gapStop >= 2){
             this.dataTableService.listenForScroll.set(false)
             this.gapStop = 0;
-            timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.panelDataGrid?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
+            try{
+                this.vertScrollTO?.unsubscribe()
+                this.vertScrollListRestartTO?.unsubscribe()
+            }catch(e){}
+            this.vertScrollListRestartTO = timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.panelDataGrid?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
             return this.handleScrollEnd();
         }
-        timer(0).subscribe( () => {
+        this.vertScrollTO = timer(0).subscribe( () => {
             let h = 0
             let rows = []
             let canAdd = 0
