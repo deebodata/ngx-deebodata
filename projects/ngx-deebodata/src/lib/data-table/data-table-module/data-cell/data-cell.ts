@@ -121,16 +121,20 @@ export class DataCellComponent {
 
   setCellText(force?: boolean) {
     const cell = this.cellElem.nativeElement
+    const cStyle = {...this.cellStyle}
     if(this.text && (!cell.textContent || force)){
       cell.textContent = this.text
-      cell.style.removeProperty("display")
+      delete cStyle.display
+      this.cellStyle = {...cStyle}
     }
     if(this.html && (!cell.innerHTML || force)){
       cell.innerHTML = this.html
-      if(/ \<a/g.test(this.html) || /a\> /g.test(this.html))
-        cell.style.display = "inline-block"
-      else
-        cell.style.removeProperty("display")
+      if(/ \<a/g.test(this.html) || /[ ]?\<(div|table|ul)/g.test(this.html) || /a\> /g.test(this.html)){
+        this.cellStyle = {...this.cellStyle, "display": "inline-block"}
+      } else {
+        delete cStyle.display
+        this.cellStyle = {...cStyle}
+      }
     }
     this.ready = true
     if(this.html && !this.ready){
@@ -150,12 +154,14 @@ export class DataCellComponent {
   applyDimensions() {
     const flt = parseFloat(this.cell.rawText)
     const numTxt = !isNaN(flt);
-    if(numTxt && flt != 0 && this.dataTableService.coloredNumsColumns.indexOf(this.cell.column) > -1){
-      const color = flt > 0 ? "#009966" : "#e7000b";
-      this.cellStyle = { "width": (this.cell.width || this.colWid), "height": this.rowHeight, "color": color }
-    } else {
-      this.cellStyle = { "width": (this.cell.width || this.colWid), "height": this.rowHeight }
-    }
+    const cStyle = {...this.cellStyle}
+    cStyle.width = (this.cell.width || this.colWid);
+    cStyle.height = this.rowHeight;
+    if(numTxt && flt != 0 && this.dataTableService.coloredNumsColumns.indexOf(this.cell.column) > -1)
+      cStyle.color = (flt > 0 ? "#009966" : "#e7000b");
+    if(this.html && / \<a/g.test(this.html) || /[ ]?\<(div|table|ul)/g.test(this.html) || /a\> /g.test(this.html))
+      cStyle.display = "inline-block";
+    this.cellStyle = {...cStyle}
   }
 
   updateUiColCellTheme(cssProp: string, val: number) {

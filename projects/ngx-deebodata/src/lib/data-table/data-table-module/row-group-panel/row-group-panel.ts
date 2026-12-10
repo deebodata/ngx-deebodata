@@ -124,7 +124,7 @@ export class RowGroupPanel {
               if(prop && row){
                   const useProp = this.dataTableService.dataFilSrtTracker[prop]
                   const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                  const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
+                  const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, useProp["colCellSymbol"])
                   const colStyle = this.dataTableService.getColumnStyle(prop)
                   row.cells?.push({
                     column: prop,
@@ -389,10 +389,10 @@ export class RowGroupPanel {
         }
     }
 
-  addCell(text: any, prop: string, visible: boolean): DataCell {
+  addCell(text: any, row: DataRow, prop: string, visible: boolean): DataCell {
       const useProp = this.dataTableService.dataFilSrtTracker[prop]
       const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-      const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
+      const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, useProp["colCellSymbol"])
       const colStyle = this.dataTableService.getColumnStyle(prop)
       return {
           column: prop,
@@ -412,7 +412,7 @@ export class RowGroupPanel {
   setCellsOnVertScroll(text: string, prop: string, row: DataRow, vis: boolean) {
         const useProp = this.dataTableService.dataFilSrtTracker[prop]
         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
+        const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, useProp["colCellSymbol"])
         const colStyle = this.dataTableService.getColumnStyle(prop)
         row.cells = row.cells?.map( c => {
             if(c.column === prop){
@@ -460,7 +460,7 @@ export class RowGroupPanel {
                     if(pos.vis){
                         row.cells = row.cells?.map( c => {
                             if(c.column === pos.col)
-                                return this.addCell(c.rawText, pos.col, true)
+                                return this.addCell(c.rawText, row, pos.col, true)
                             return c
                         })
                     } else {
@@ -495,7 +495,7 @@ export class RowGroupPanel {
                             const el = document.querySelector("#" + this.dataTableService.pdgPre() + this.elifyGrouping + " #" + row.id + " .data-cell-" + this.common.elifyCol(ccol))
                             if((el && el.getBoundingClientRect().right < this.dataTableService.tblLeft) && (!el?.innerHTML || !el.getAttribute("style"))){
                                 row.cells[p].visible = true
-                                row.cells[p] = {...this.addCell(cell.rawText, ccol, true)}
+                                row.cells[p] = {...this.addCell(cell.rawText, row, ccol, true)}
                             }
                         }
                     }

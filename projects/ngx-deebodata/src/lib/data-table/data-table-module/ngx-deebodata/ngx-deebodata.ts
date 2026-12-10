@@ -494,7 +494,7 @@ export class NgxDeebodata {
                     if(prop && row){
                         const useProp = this.dataTableService.dataFilSrtTracker[prop]
                         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                        const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
                         const colStyle = this.dataTableService.getColumnStyle(prop)
                         row.cells?.push({
                         column: prop,
@@ -1106,7 +1106,7 @@ export class NgxDeebodata {
               const addCell = (text: any, prop: string | null, row: DataRow | null, indx: number) => {
                 if(prop && row){
                     const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                    const useTxt = this.dataTableService.figureCellText(prop, text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                    const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
                     const colStyle = this.dataTableService.getColumnStyle(prop)
                     row.cells?.push({
                       column: prop,
@@ -1532,10 +1532,10 @@ export class NgxDeebodata {
         })
     }
 
-    addCell(text: any, prop: string, visible: boolean): DataCell {
+    addCell(text: any, row: DataRow, prop: string, visible: boolean): DataCell {
         const useProp = this.dataTableService.dataFilSrtTracker[prop]
         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
+        const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, useProp["colCellSymbol"])
         const colStyle = this.dataTableService.getColumnStyle(prop)
         return {
             column: prop,
@@ -1555,7 +1555,7 @@ export class NgxDeebodata {
     setCellsOnVertScroll(text: string, prop: string, row: DataRow, vis: boolean) {
         const useProp = this.dataTableService.dataFilSrtTracker[prop]
         const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-        const useTxt = this.dataTableService.figureCellText(prop, text, notNum, useProp["colCellSymbol"])
+        const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, useProp["colCellSymbol"])
         const colStyle = this.dataTableService.getColumnStyle(prop)
         row.cells = row.cells?.map( c => {
             if(c.column === prop){
@@ -1606,7 +1606,7 @@ export class NgxDeebodata {
                         if(pos.vis){
                             row.cells = row.cells?.map( c => {
                                 if(c.column === pos.col)
-                                    return this.addCell(c.rawText, pos.col, true)
+                                    return this.addCell(c.rawText, row, pos.col, true)
                                 return c
                             })
                         } else {
@@ -1643,7 +1643,7 @@ export class NgxDeebodata {
                             const el = document.querySelector("#" + row.id + " .data-cell-" + this.common.elifyCol(ccol))
                             if((el && el.getBoundingClientRect().right < (this.dataTableService.tblLeft-lftPlus)) && (!el?.innerHTML || !el.getAttribute("style"))){
                                 row.cells[p].visible = true
-                                row.cells[p] = {...this.addCell(cell.rawText, ccol, true)}
+                                row.cells[p] = {...this.addCell(cell.rawText, row, ccol, true)}
                             }
                         }
                     }
@@ -2229,7 +2229,7 @@ export class NgxDeebodata {
             }
             const dtType = this.dataTableService.figureFilterType(realProp)
             const notNum = (dtType != "number" || /(year|yr|fy)/g.test(realProp.toLocaleLowerCase())) ? true : false
-            const useTxt = this.dataTableService.figureCellText(realProp, val, notNum);
+            const useTxt = this.dataTableService.figureCellText(realProp, val, row, notNum);
             const cellEl = document.querySelector("#" + this.dataTableService.dtrPre() + this.dataTableService.currEditIndex + " .data-cell-" + this.common.elifyCol(realProp))
             if(cellEl){
                 if(useTxt.prop === "textContent")
@@ -2543,7 +2543,7 @@ export class NgxDeebodata {
         const addCell = (text: any, prop: string | null, row: DataRow, indx: number, visible: boolean) => {
             if(prop && row){
                 const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                const useTxt = this.dataTableService.figureCellText(prop, text, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
                 const colStyle = this.dataTableService.getColumnStyle(prop)
                 row.cells?.push({
                     column: prop,

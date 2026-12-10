@@ -1,3 +1,5 @@
+import { DataRow } from "./data-row";
+
 export interface ColumnDef {
     column: string;//property name in data
     width?: number;//default column width
@@ -8,6 +10,7 @@ export interface ColumnDef {
     sparkLineType?: sparkType;//area or line
     sparkLineColor?: string;//use rgb or hex
     alignCells?: alignType;//alignType.left, alignType.right, or alignType.center
+    cellRenderer?: (text: any, row: DataRow|undefined) => string;//customize cell html
 }
 
 export enum sparkType { 

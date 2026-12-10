@@ -8,6 +8,7 @@ import { ColumnValueColors } from '../interfaces/column-value-colors';
 import { CustomSortService } from './custom-sort-service';
 import { CustomSort } from '../interfaces/custom-sort';
 import { ColumnDef } from '../interfaces/column-def';
+import { DataRow } from '../interfaces/data-row';
 
 @Injectable({
   providedIn: 'root'
@@ -359,7 +360,18 @@ export class DataTableService {
                 }
             }
 
-            figureCellText(prop: string, text: any, notNum: boolean, symbol?: any) {
+            figureCellText(prop: string, text: any, row: DataRow|undefined, notNum: boolean, symbol?: any) {
+                const renderer = this.initColumnDef.find( function(def) { return def.column === prop })?.cellRenderer
+                if(renderer && typeof renderer === "function"){
+                    try{
+                        const renHtml = renderer(text, row);
+                        return ((typeof renHtml === "string") ? { prop: "innerHTML", value: renHtml } : 
+                        { prop: "textContent", value: this.common.sanitizeUi(text) });
+                    } catch(e: any) {
+                        console.error("cellRenderer function for " + prop + " column threw the following error: " + e.stack)
+                        return { prop: "textContent", value: this.common.sanitizeUi(text) }
+                    }
+                }
                 if(this.sparkLineColumns.includes(prop))
                     return { prop: "innerHTML", value: JSON.stringify(text) }
                 if(this.common.isADateObject(text))
