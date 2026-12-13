@@ -56,6 +56,7 @@
 
 .num-row{
     white-space:nowrap;
+    background: white;
     box-sizing:border-box;
     border-left: 1px solid var(--grid-color);
     border-bottom: 1px solid var(--grid-color);

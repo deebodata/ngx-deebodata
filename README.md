@@ -146,6 +146,9 @@ symbols: ColumnSymbol[] = [{ column: "salary", symbol: "$" }];
 ></ngx-deebodata>
 ```
 
+**Cell Renderer**
+- Use the columnDef interface (https://deebodata.com/ngx-deebodata-documentation/column-def) to create a custom cellRenderer function for each cell in a column.
+
 
 **To Hook Cell Edits**
 

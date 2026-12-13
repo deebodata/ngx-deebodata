@@ -347,6 +347,7 @@ button:disabled,input:disabled,select:disabled{
 
 .data-table-row{
     white-space:nowrap;
+    background: white;
 }
 
 .data-table-row:hover, .data-table-row .col-item-freeze:hover/*, .data-table-row:not(.data-row-selected):nth-of-type(even):hover*/{
