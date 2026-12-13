@@ -1,5 +1,6 @@
 .data-table-footer{
     padding:15px;
+    background: white;
     border-bottom-left-radius:7px;
     border-bottom-right-radius:7px;
     box-shadow:0 1px 3px 1px var(--grid-color);
