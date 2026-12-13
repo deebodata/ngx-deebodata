@@ -121,7 +121,7 @@
                 ></app-data-table-header>
             }
         </div>
-        <div #dataTableBody [ngStyle]="{ 'overflowY': 'auto', 'overflowX': currGroupValues().length ? 'hidden' : 'auto' }" 
+        <div #dataTableBody [ngStyle]="{ 'overflowY': 'auto', 'background': 'white', 'overflowX': currGroupValues().length ? 'hidden' : 'auto' }" 
         [style.height]="dataTableService.dTblHeight() + 'px'" (scroll)="handleScroll($event)" (scrollend)="handleScrollEnd()"
         [class.table-working]="isMultiFiltering() || dataTableService.isFiltering() || dataTableService.isSorting()" >
             <div #aboveArea [ngStyle]="{'height': aboveHgt() + 'px', 'width': useRowWid}"></div>

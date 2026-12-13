@@ -21,6 +21,7 @@
 
 .btn-chart, .btn-clear-grp{
     border-radius: 3px;
+    background: white;
 }
 
 .btn-chart i{
