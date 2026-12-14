@@ -363,7 +363,7 @@ button:disabled,input:disabled,select:disabled{
 }
 
 .table-working{
-    opacity: 0.1;
+    opacity: 0.5;
     pointer-events: none;
 }
 

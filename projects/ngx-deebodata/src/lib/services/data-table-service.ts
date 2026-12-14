@@ -9,6 +9,7 @@ import { CustomSortService } from './custom-sort-service';
 import { CustomSort } from '../interfaces/custom-sort';
 import { ColumnDef } from '../interfaces/column-def';
 import { DataRow } from '../interfaces/data-row';
+import { DomSanitizer } from '@angular/platform-browser';
 
 @Injectable({
   providedIn: 'root'
@@ -16,6 +17,7 @@ import { DataRow } from '../interfaces/data-row';
 export class DataTableService {
 
             constructor(private common: CommonService,
+                        private sanitizer: DomSanitizer,
                         private customSortService: CustomSortService,
                         private http: HttpClient,
             ) {
@@ -365,7 +367,7 @@ export class DataTableService {
                 if(renderer && typeof renderer === "function"){
                     try{
                         const renHtml = renderer(text, row);
-                        return ((typeof renHtml === "string") ? { prop: "innerHTML", value: renHtml } : 
+                        return ((typeof renHtml === "string") ? { prop: "innerHTML", value: this.sanitizer.bypassSecurityTrustHtml(renHtml) } : 
                         { prop: "textContent", value: this.common.sanitizeUi(text) });
                     } catch(e: any) {
                         console.error("cellRenderer function for " + prop + " column threw the following error: " + e.stack)
