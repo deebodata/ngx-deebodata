@@ -23,3 +23,20 @@
     background-position: right !important;
     background-repeat: no-repeat !important
 }
+
+.tooltip-help-icon{
+    top: 3px;
+    cursor: pointer;
+    position: absolute;
+}
+
+@media screen and (min-width: 760px){
+    .deebo-reveal-el{
+        opacity: 0;
+    }
+}
+
+.deebo-reveal-el-show{
+    opacity: 1 !important;
+    transition: opacity 0.2s ease;
+}

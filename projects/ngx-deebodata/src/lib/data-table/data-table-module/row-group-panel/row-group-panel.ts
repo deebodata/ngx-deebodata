@@ -592,7 +592,7 @@ export class RowGroupPanel {
         this.fixRowContainer(gap)
         if((currTop-this.verticalRest)%this.dataTableService.defltRHgtNum === 0)//still not sure what the problem is here
             this.gapStop += 1;
-        if(this.gapStop >= 2){
+        if(this.gapStop >= 2 && !force){
             this.dataTableService.listenForScroll.set(false)
             this.gapStop = 0;
             try{

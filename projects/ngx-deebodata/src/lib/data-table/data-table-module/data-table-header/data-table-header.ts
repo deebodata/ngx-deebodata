@@ -35,9 +35,11 @@ export class DataTableHeader {
   text: string = ""
   elCol: string = "";
   canTabScroll = true
+  toolTip: string = "";
   compOpts: string[] = []
   filterBuildUp: any[] = []
   spanHgt = signal<string>("unset")
+  isHovering = signal<boolean>(false)
   @Input() colWid: string = "";
   @Input() canFreeze: boolean = false;
   @Input() hideMinCol: boolean = false;
@@ -54,11 +56,13 @@ export class DataTableHeader {
   @Output("filFocus") filFocus: EventEmitter<any> = new EventEmitter()
   @Output("filSelClick") filSelClick: EventEmitter<any> = new EventEmitter()
   @Output("minimize") minimize: EventEmitter<string> = new EventEmitter()
+  @Output("showToolTip") showToolTip: EventEmitter<any> = new EventEmitter()
   @Output("emitCompFocus") emitCompFocus: EventEmitter<boolean> = new EventEmitter()
   @Output("scrollOnFocus") scrollOnFocus: EventEmitter<string> = new EventEmitter()
   @ViewChild('colHeader', { static: true }) colHeaderEl!: ElementRef<HTMLElement>
   @ViewChild('filterInput', { static: false }) filterInputEl!: ElementRef<HTMLInputElement>
   @ViewChild('compSelect', { static: false }) compSelectEl!: ElementRef<HTMLSelectElement>
+  @ViewChild('tooltipHelpIcon', { static: false }) tooltipHelpIcon!: ElementRef<HTMLSpanElement>
 
   ngOnInit() {
     this.elCol = this.common.elifyCol(this.columnHeader.column)
@@ -80,6 +84,7 @@ export class DataTableHeader {
       if(this.hideFilters && this.columnHeader.height)
         this.figureSpanHgtOnNoFilter()
     })
+    this.toolTip = this.dataTableService.initColumnDef.find( (c: ColumnDef) => c.column === this.columnHeader.column)?.toolTip || "";
   }
   
   ngAfterContentInit() {
@@ -95,6 +100,7 @@ export class DataTableHeader {
             })
         }
     }
+    timer(0).subscribe( v => this.setTTipDims() )
   }
 
   figureColumnTitle(): string {
@@ -123,6 +129,26 @@ export class DataTableHeader {
 
   handleCompFocus() {
     this.emitCompFocus.emit(true)
+  }
+
+  setHovering(hover: boolean) {
+    this.isHovering.set(hover)
+  }
+
+  setShowTooltip(e: any) {
+    this.showToolTip.emit({ target: e, tip: this.toolTip})
+  }
+
+  setTTipDims() {
+    if(this.toolTip && this.tooltipHelpIcon){
+      const el = this.tooltipHelpIcon.nativeElement
+      const bds = this.colHeaderEl.nativeElement?.getBoundingClientRect()
+      const sbds = this.colHeaderEl.nativeElement?.firstElementChild?.getBoundingClientRect()
+      if(el && bds && sbds){
+        el.style.left = ((sbds.left - bds.left)-21) + "px"
+        el.style.top = (sbds.top - bds.top) + "px"
+      }
+    }
   }
 
   freezeColOnClick(e: any, prop: string) {

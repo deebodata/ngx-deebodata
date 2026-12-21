@@ -77,6 +77,8 @@
         <div #fCellDragger tabindex="0" [id]="dataTableService.fcDrag()" (focus)="focusCellDragger()" (blur)="execValClear(true)"
         (mousedown)="focusCellDraggerFromMouseDown()" (keydown)="handleFDragTab($event)" (keydown)="handleDraggerKD($event)"
         [ngClass]="{'hide': dataTableService.currEditIndex < 0, 'focused-cell-dragger': dataTableService.currEditIndex > -1 }"></div>
+        <div #toolTip [ngClass]="{'hide': !showToolTip, 'deebo-tool-tip': showToolTip, 'deebo-tool-tip-show': showToolTip && fullyshowToolTip }"
+        (mouseleave)="closeToolTip()">{{columnToolTip}}</div>
     </div>
     @if(!disableCharts && dataTableService.showCharts() && common.goodLs()){
         <app-charts-and-graphs 
@@ -116,6 +118,7 @@
                 (emitCompFocus)="killSelFilOpts(true)"
                 (filSelClick)="handleWinClickOnSelFil()"
                 (height)="setHeaderHeight($event, true)"
+                (showToolTip)="setToolTip($event)"
                 (render)="renderCurrData(false, $event.field)"
                 (width)="handleSingleColResize($event.value, $event.column)"
                 ></app-data-table-header>

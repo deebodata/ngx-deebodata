@@ -84,6 +84,8 @@ export class NgxDeebodata {
 
         if(this.validatedEditType && (!document.activeElement || (document.activeElement && !document.activeElement.className)))
             this.clearValidatedEdit(e)
+
+        this.closeToolTip()
     }
 
     @HostListener('window:mouseup', ['$event'])
@@ -170,6 +172,9 @@ export class NgxDeebodata {
       currGroupValues = signal<any[]>([])
       chartHgt: string = ""
       chartState: string = "all"
+      columnToolTip: string = ""
+      showToolTip = false;
+      fullyshowToolTip = false;
       columnsForCharts: string[] = []
       paginatorReady = false;
       handlingSelRows = false
@@ -241,6 +246,7 @@ export class NgxDeebodata {
       @Output("cellEdit") cellEdit: EventEmitter<CellEdit> = new EventEmitter()
       @Output("dataFiltered") dataFiltered: EventEmitter<DataFilter> = new EventEmitter()
       @ViewChild("deeboSection", { static: true }) deeboSection!: ElementRef<HTMLElement>;
+      @ViewChild("toolTip", { static: false }) toolTip!: ElementRef<HTMLElement>;
       @ViewChild("dataTable", { static: true }) dataTable!: ElementRef<HTMLElement>;
       @ViewChild("dataTableBody", { static: true }) dataTableBody!: ElementRef<HTMLElement>;
       @ViewChild("dtRowContainer", { static: true }) dtRowContainer!: ElementRef<HTMLElement>;
@@ -304,7 +310,7 @@ export class NgxDeebodata {
       }
 
       handleDataInput(onPageChange?: boolean) {
-          let tdata = this.convertNeededCols([...this.data()])
+          let tdata = this.convertNeededCols([...this.data()], onPageChange)
           this.dataTableService.mainData = tdata.filter( (d: any) => true )
           this.dataTableService.currFilData = tdata.filter( (d: any) => true )
           this.dataTableService.mainDataLen = this.dataTableService.mainData.length
@@ -362,10 +368,10 @@ export class NgxDeebodata {
             const el = this.dataTable.nativeElement
             if(el){
                 const elWid = el.getBoundingClientRect().width;
-                return elWid >= 1024 ? 5 : (elWid > 760 ? 3 : 2)
+                return elWid >= 1024 ? 8 : (elWid > 760 ? 4 : 2)
             }
             const wid = window.innerWidth
-            return wid >= 1024 ? 5 : (wid > 760 ? 3 : 2)
+            return wid >= 1024 ? 8 : (wid > 760 ? 4 : 2)
         }
 
         getAllColWidth(colLen: any) {
@@ -448,6 +454,29 @@ export class NgxDeebodata {
 
         tableHgtTO: null|Subscription = null;
 
+        setCellEditable(col: string): boolean {
+            const colDef: ColumnDef|undefined = this.dataTableService.initColumnDef.find( c => c.column === col)
+            if(colDef && (colDef.editable === false || colDef.editable === true))
+                return colDef.editable;
+            return this.editable
+        }
+
+        setToolTip(event: any) {
+            this.columnToolTip = event.tip
+            this.showToolTip = true
+            timer(0).subscribe( v => this.fullyshowToolTip = true)
+            const cbds = event.target?.getBoundingClientRect();
+            this.toolTip.nativeElement.style.left = (cbds.left-50) + "px";
+        }
+
+        closeToolTip() {
+            this.showToolTip = false
+            timer(0).subscribe( v => {
+                this.fullyshowToolTip = false
+                timer(10).subscribe( v => { this.toolTip.nativeElement.style.left = "0px" })
+            })
+        }
+
         handleRowsOnHeightIncrease() {
             const len = this.rows.length
             const defNum = this.dataTableService.defltRHgtNum
@@ -503,7 +532,7 @@ export class NgxDeebodata {
                         rawText: text,
                         visible: visible,
                         width: useProp.colWidth || this.dataTableService.useColWid,
-                        editable: useTxt.prop === "textContent" ? this.editable : false,
+                        editable: useTxt.prop === "textContent" ? this.setCellEditable(prop) : false,
                         dataType: this.dataTableService.figureFilterType(prop),
                         text: (useTxt.prop === "textContent" ? useTxt.value : ""),
                         html: (useTxt.prop !== "textContent" ? useTxt.value : ""),
@@ -749,7 +778,7 @@ export class NgxDeebodata {
           return ndata;
       }
 
-      convertNeededCols(data: any) {
+      convertNeededCols(data: any, onPgChng?: boolean) {
           data = this.scoopOutObjsInObjs(data)
           data = this.renameColSpecChars(data)
           let nData = data?.filter( (d: any) => true )
@@ -760,7 +789,8 @@ export class NgxDeebodata {
           let allCols: any[] = []
           if(data && data.some( (d: any) => d && typeof d === "object" )){
               allCols = this.getDataColumns(data)//gets all possible props in array
-              this.dataTableService.dataFilSrtTracker = this.dataTableService.buildDataFilSrtTracker(allCols)
+              if(!onPgChng && !Object.keys(this.dataTableService.dataFilSrtTracker).length)
+                this.dataTableService.dataFilSrtTracker = this.dataTableService.buildDataFilSrtTracker(allCols)
               for(i; i < len; i++){
                   try{
                       if(data[i] && typeof data[i] === "object"){
@@ -1060,7 +1090,7 @@ export class NgxDeebodata {
             const def = this.dataTableService.initColumnDef.find( (c: ColumnDef) => c.column === prop )
             if(def && def.width)
                 return (def.width + "px");
-            return this.dataTableService.useColWid;
+            return this.dataTableService.dataFilSrtTracker[prop].colWidth || this.dataTableService.useColWid
         }
 
       canColumnSort(prop: string): boolean {
@@ -1115,7 +1145,7 @@ export class NgxDeebodata {
                       rawText: text,
                       visible: initVisCols.indexOf(prop) > -1,
                       width: this.setInitColWidth(prop),
-                      editable: useTxt.prop === "textContent" ? this.editable : false,
+                      editable: useTxt.prop === "textContent" ? this.setCellEditable(prop) : false,
                       dataType: this.dataTableService.figureFilterType(prop),
                       text: (useTxt.prop === "textContent" ? useTxt.value : ""),
                       html: (useTxt.prop !== "textContent" ? useTxt.value : ""),
@@ -1540,7 +1570,7 @@ export class NgxDeebodata {
         return {
             column: prop,
             rawText: text,
-            editable: useTxt.prop !== "textContent" ? false : this.editable,
+            editable: useTxt.prop !== "textContent" ? false : this.setCellEditable(prop),
             dataType: this.dataTableService.figureFilterType(prop),
             freeze: useProp.freeze,
             visible: visible,
@@ -1748,7 +1778,7 @@ export class NgxDeebodata {
         this.fixRowContainer(gap)
         if((currTop-this.verticalRest)%this.dataTableService.defltRHgtNum === 0)//still not sure what the problem is here
             this.gapStop += 1;
-        if(this.gapStop >= 2){
+        if(this.gapStop >= 2 && !force){
             this.dataTableService.listenForScroll.set(false)
             this.gapStop = 0;
             try{
@@ -2395,24 +2425,24 @@ export class NgxDeebodata {
                 let rule1; let rule1a; let rule2; let rule3; let rule4; let rule5; let rule6; let rule7;
                 if(co1){
                     this.dataTableService.themeColor1 = co1
-                    rule1 = ".col-header span, .col-header sup, .col-header button .material-icons, .paginator button .material-icons, .paginator label, .btn-page," + 
-                    ".row-group-panel button span, .row-group-panel button i, .data-table-footer div, .btn-fil-comp i{color: "+co1+" !important}";
+                    rule1 = ".col-header span, .col-header span i, .col-header sup, .col-header button .material-icons, .paginator button .material-icons, .paginator label, .btn-page," + 
+                    ".row-group-panel button span, .row-group-panel button i, .deebo-tool-tip, .data-table-footer div, .btn-fil-comp i{color: "+co1+" !important}";
                     rule1a = ".col-header select, .col-header input:not(input[type=file]), #skipTo, .btn-page-selected{box-shadow:0 0 1px 1px "+co1+";" +
                     "-webkit-box-shadow:0 0 1px 1px "+co1+"}";
                 }
                 if(co2){
                     this.dataTableService.themeColor2 = co2
-                    rule2 = ".col-header, .data-table-footer, .btn-fil-comp, .skip-to-options div{background-color: "+co2+" !important}"
+                    rule2 = ".col-header, .data-table-footer, .deebo-tool-tip, .btn-fil-comp, .skip-to-options div{background-color: "+co2+" !important}"
                     const tblbxSh = "0 -1px 3px 1px ";
                     const tblFbxSh = "0 1px 3px -3px ";
                     if(this.dataTableService.mainDataLen){
-                        rule2 = ".col-header, .btn-fil-comp, .skip-to-options div{background-color: "+co2+" !important}"
+                        rule2 = ".col-header, .deebo-tool-tip, .btn-fil-comp, .skip-to-options div{background-color: "+co2+" !important}"
                         rule3 = ".data-table{ box-shadow: "+tblbxSh + co2+"; -webkit-box-shadow: "+tblbxSh + co2+"; -moz-box-shadow: "+tblbxSh + co2+"}"
-                        rule6 = ".data-table-footer{background-color: "+co2+"; box-shadow: "+tblFbxSh + co2+"; -webkit-box-shadow: "+tblFbxSh + co2+"; -moz-box-shadow: "+tblFbxSh + co2+"}";
+                        rule6 = ".data-table-footer{background-color: "+co2+" !important; box-shadow: "+tblFbxSh + co2+"; -webkit-box-shadow: "+tblFbxSh + co2+"; -moz-box-shadow: "+tblFbxSh + co2+"}";
                     }
-                    rule4 = ".row-group-panel{background: "+co2+"}";
+                    rule4 = ".row-group-panel{background-color: "+co2+" !important}";
                     if(co1)
-                       rule4 = ".row-group-panel{background: "+co2+"; border-bottom: 1px dotted "+co1+"}"; 
+                       rule4 = ".row-group-panel{background-color: "+co2+" !important; border-bottom: 1px dotted "+co1+"}"; 
                     rule5 = ".data-cell{ border-bottom: 1px solid "+co2+" !important; border-right: 1px solid "+co2+" !important}"
                 }
                 if(this.altRowColor)
@@ -2542,18 +2572,19 @@ export class NgxDeebodata {
         const colLen = uCols.length
         const addCell = (text: any, prop: string | null, row: DataRow, indx: number, visible: boolean) => {
             if(prop && row){
+                const trk = this.dataTableService.dataFilSrtTracker[prop]
                 const notNum = (this.dataTableService.figureFilterType(prop) != "number" || /(year|yr|fy)/g.test(prop.toLocaleLowerCase())) ? true : false
-                const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, this.dataTableService.dataFilSrtTracker[prop]["colCellSymbol"])
+                const useTxt = this.dataTableService.figureCellText(prop, text, row, notNum, trk?.["colCellSymbol"])
                 const colStyle = this.dataTableService.getColumnStyle(prop)
                 row.cells?.push({
                     column: prop,
                     rawText: text,
                     visible: visible,
-                    editable: useTxt.prop === "textContent" ? this.editable : false,
+                    editable: useTxt.prop === "textContent" ? this.setCellEditable(prop) : false,
                     dataType: this.dataTableService.figureFilterType(prop),
-                    freeze: this.dataTableService.dataFilSrtTracker[prop].freeze,
-                    minimized: this.dataTableService.dataFilSrtTracker[prop].minimize,
-                    width: this.dataTableService.dataFilSrtTracker[prop].colWidth || this.dataTableService.useColWid,
+                    freeze: trk?.freeze,
+                    minimized: trk?.minimize,
+                    width: trk?.colWidth || this.dataTableService.useColWid,
                     text: useTxt.prop === "textContent" ? useTxt.value : "",
                     html: useTxt.prop !== "textContent" ? useTxt.value : "",
                     specialColClass: (colStyle ? (colStyle + this.common.elifyCol(useTxt.value)) : ""),
